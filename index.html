@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gia sư IELTS từ sách</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1b2c86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gia sư IELTS">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm private tutor's desk; precise, encouraging, no noise.
+   IDEA: IELTS answer sheets on an ink-blue desk, marked in a teacher's red pen.
+   PICTURE: the working sheet of each view (lesson, essay, card) is the picture; corrections in red handwriting.
+   COLOUR and TYPE: ink blue desk, white paper, red pen accent; Be Vietnam Pro, Patrick Hand for marks.
+   LAYOUT: desk sidebar with the day's steps, one sheet column, side card for context; stacks under 900px. */
+:root{color-scheme:light dark;
+--desk:light-dark(#2236a0,#0b1033);--desk2:light-dark(#1b2c86,#080c28);--paper:light-dark(#ffffff,#151d47);--ink:light-dark(#151a3d,#e7eaff);
+--muted:light-dark(#5b6290,#a3abd9);--rule:light-dark(#dfe6f7,#26316f);--margin:light-dark(#f3b2ab,#6a3352);
+--red:light-dark(#d4332a,#ff7466);--blue:light-dark(#2236a0,#a9b8ff);--onblue:light-dark(#ffffff,#0b1033);
+--chip:light-dark(#eef1fb,#1e2860);--line:light-dark(#e3e7f4,#2a3573);--good:light-dark(#2236a0,#a9b8ff);--warn:light-dark(#b45f06,#ffb766)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--desk);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+.side{background:var(--desk2);color:#fff;padding:max(22px,env(safe-area-inset-top)) 14px 22px max(14px,env(safe-area-inset-left));position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.brand{padding:4px 10px 16px}.brand b{display:block;font-size:20px;line-height:1.15}.brand span{font-size:13px;color:#ffffffb3}
+.nav a{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#fff;text-decoration:none;padding:10px 12px;border-radius:10px;min-height:44px;font-weight:500}
+.nav a:hover{background:#ffffff14}.nav a[aria-current=page]{background:var(--paper);color:var(--ink)}
+.nav .badge{background:var(--red);color:#fff;border-radius:10px;font-size:12px;min-width:22px;text-align:center;padding:1px 6px}
+.nav .badge:empty{display:none}
+.side .foot{margin-top:auto;font-size:12.5px;color:#ffffffb3;padding:10px;display:grid;gap:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffffff55;margin-right:6px}.dot.on{background:#9ff0b8}
+main{padding:28px max(3vw,16px) 64px;max-width:1180px;width:100%}
+.head{color:#fff;margin:0 0 18px}.head h1{font-size:clamp(30px,3.6vw,44px);line-height:1.05;margin:0;text-wrap:balance}.head p{margin:8px 0 0;color:#ffffffcc;max-width:70ch}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+.sheet{background:var(--paper);border-radius:16px;padding:22px 24px 24px 56px;position:relative;box-shadow:0 18px 40px #00000030;margin-bottom:20px}
+.sheet::before{content:"";position:absolute;left:38px;top:0;bottom:0;width:2px;background:var(--margin)}
+.sheet.flat{padding-left:24px}.sheet.flat::before{display:none}
+h2{font-size:22px;line-height:1.2;margin:0 0 8px}h3{font-size:16.5px;margin:20px 0 8px}h4{margin:14px 0 6px;font-size:15px}
+p{margin:8px 0}.small{font-size:13.5px;color:var(--muted)}.muted{color:var(--muted)}
+label{font-size:13.5px;color:var(--muted);display:grid;gap:4px}
+select,input[type=text],input[type=number],input[type=date],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{resize:vertical}
+input[type=checkbox],input[type=radio]{flex:none;accent-color:var(--blue)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button,.btn{font:inherit;font-size:15px;cursor:pointer;border-radius:10px;min-height:44px;padding:0 16px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);display:inline-flex;align-items:center;gap:8px;text-decoration:none}
+button:hover{border-color:var(--blue)}button:disabled{opacity:.5;cursor:default}
+.pri{background:var(--blue);color:var(--onblue);border-color:var(--blue);font-weight:700}
+.red{background:var(--red);color:#fff;border-color:var(--red);font-weight:700}
+.ghost{background:var(--chip);border-color:transparent}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.row.end{justify-content:flex-end}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.ruled{display:block;width:100%;border:0;border-radius:0;padding:0 4px;font-size:18px;line-height:34px;min-height:136px;background:transparent;background-image:linear-gradient(transparent 33px,var(--rule) 33px);background-size:100% 34px;background-attachment:local}
+.ruled:focus-visible{outline:2px dashed var(--blue);outline-offset:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;background:var(--chip);font-size:13px;white-space:nowrap}
+.chip.code{font-weight:700;color:var(--red)}
+.cite{display:inline;border:0;min-height:0;padding:1px 7px;border-radius:6px;background:var(--chip);color:var(--blue);font-size:12.5px;font-weight:500;cursor:pointer;vertical-align:1px;white-space:nowrap}
+.gen{font-size:12px;color:var(--warn);font-weight:500}
+.pen{font-family:"Patrick Hand",cursive;color:var(--red);font-size:21px;line-height:1.3}
+.meter{height:10px;border-radius:5px;background:var(--chip);overflow:hidden}.meter i{display:block;height:100%;background:var(--blue);border-radius:5px}
+.meter.redm i{background:var(--red)}
+.list{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.list>li{background:var(--chip);border-radius:12px;padding:12px 14px}
+.list .ghost,.list .btn.ghost{background:var(--paper);border-color:var(--line)}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line)}
+.steps li::before{counter-increment:s;content:counter(s);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--chip);font-weight:700}
+.steps li.done::before{content:"✓";background:var(--blue);color:var(--onblue)}
+.steps li.done{opacity:.75}
+.steps b{display:block}.steps span{font-size:13.5px;color:var(--muted)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat div{background:var(--chip);border-radius:12px;padding:12px}.stat b{display:block;font-size:24px;line-height:1.1}.stat span{font-size:12.5px;color:var(--muted)}
+.bands{display:flex;flex-wrap:wrap;gap:16px}.bands div{display:grid}.bands b{font-family:"Patrick Hand",cursive;font-size:42px;line-height:1;color:var(--red);font-weight:400}
+.essay{font-size:17px;line-height:2;white-space:pre-wrap}
+.essay mark{background:transparent;color:inherit;text-decoration:underline wavy var(--red) 1.5px;text-underline-offset:5px;cursor:pointer}
+.essay mark.tg{background:light-dark(#fde6e3,#4a1f2c)}
+.essay mark sup{font:700 11px "Be Vietnam Pro",sans-serif;color:var(--red);margin-left:2px}
+.errcard{display:grid;gap:8px}
+.ok{color:var(--good);font-weight:700}.bad{color:var(--red);font-weight:700}
+.timer{font:700 28px/1 "Be Vietnam Pro",sans-serif;font-variant-numeric:tabular-nums}
+.timer.low{color:var(--red)}
+.card{min-height:200px;display:grid;align-content:center;gap:10px;text-align:center;padding:24px;border-radius:14px;border:1.5px dashed var(--line)}
+.card .front{font-size:20px;font-weight:500}
+.chart{width:100%;height:300px;position:relative}.chart svg{position:absolute;inset:0;width:100%;height:100%}
+table{width:100%;border-collapse:collapse;font-size:14.5px}th{text-align:start;font-weight:500;color:var(--muted);border-bottom:1.5px solid var(--line);padding:8px 6px}td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.marked{font-size:18px;line-height:1.5;display:flex;flex-wrap:wrap;gap:6px 7px;align-items:flex-end;margin:14px 0}
+.mk{display:inline-flex;flex-direction:column;align-items:center;line-height:1.1}.mk b{font-family:"Patrick Hand",cursive;color:var(--red);font-weight:400;font-size:20px}
+.mk del{color:var(--muted);text-decoration:line-through var(--red) 2px}.mk.miss i{color:var(--red);font-style:normal}.mk.extra del{padding-top:22px}
+.modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;z-index:20;padding:16px}.modal[hidden]{display:none}
+.modal .sheet{max-width:760px;width:100%;max-height:85vh;overflow:auto;margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 16px;border-radius:10px;font-size:14px;max-width:90vw;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}.toast.on{opacity:1}
+.busy{display:flex;gap:10px;align-items:center;color:var(--muted)}
+.busy::before{content:"";width:16px;height:16px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--red);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.busy::before{animation:none}}
+.empty{color:var(--muted);text-align:center;padding:24px 8px}
+details summary{cursor:pointer;min-height:32px}
+.hl{background:light-dark(#fff3c4,#4a4220);border-radius:3px}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left))}main{padding-bottom:max(64px,env(safe-area-inset-bottom))}.brand{padding:4px 8px;width:100%}.nav{display:flex;overflow-x:auto;gap:4px;width:100%}.nav a{flex:none}.side .foot{display:none}}
+@media(max-width:600px){.sheet{padding:18px 16px 20px 32px}.sheet::before{left:18px}.steps li{grid-template-columns:34px minmax(0,1fr)}.steps li>:last-child{grid-column:2}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" aria-label="Điều hướng">
+    <div class="brand"><b>Gia sư IELTS</b><span>Học từ sách của mày, nhớ lâu, dùng được</span></div>
+    <nav class="nav" id="nav">
+      <a href="#hom-nay">Hôm nay <span class="badge" id="bToday"></span></a>
+      <a href="#sach">Sách của tao</a>
+      <a href="#hat">Luyện kiến thức</a>
+      <a href="#chep">Chép chính tả</a>
+      <a href="#nhat-ky">Nhật ký</a>
+      <a href="#viet">Viết IELTS</a>
+      <a href="#on-the">Ôn thẻ <span class="badge" id="bCards"></span></a>
+      <a href="#chu-de">Chủ đề của tao</a>
+      <a href="#tien-bo">Tiến bộ</a>
+      <a href="#ho-so">Hồ sơ &amp; sao lưu</a>
+    </nav>
+    <div class="foot">
+      <div><span class="dot" id="dAI"></span><span id="sAI">Claude: đang kết nối…</span></div>
+      <div><span class="dot" id="dSync"></span><span id="sSync">Lưu: trên máy này</span></div>
+      <div id="sInstall"></div>
+    </div>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="modal" id="modal" hidden><div class="sheet flat" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="row" style="justify-content:space-between"><h2 id="mTitle"></h2><button id="mClose" aria-label="Đóng">Đóng</button></div><div id="mBody"></div></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="js/core.js"></script>
+<script src="js/books.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/write.js"></script>
+<script src="js/home.js"></script>
+</body>
+</html>
