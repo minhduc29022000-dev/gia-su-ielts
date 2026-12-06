@@ -1,5 +1,5 @@
 // Offline support: the app shell is cached on install; pages and files work without a network.
-const VERSION = 'gsi-2026.12.06.2';
+const VERSION = 'gsi-2026.12.06.3';
 const CORE = ['./', 'index.html', 'js/core.js', 'js/ai.js', 'js/books.js', 'js/learn.js', 'js/write.js', 'js/tutor.js', 'js/gh.js', 'js/home.js', 'vendor/mammoth.browser.min.js', 'vendor/pdf.min.js', 'vendor/pdf.worker.min.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const AI_HOSTS = ['generativelanguage.googleapis.com', 'api.groq.com', 'openrouter.ai', 'api.github.com'];
 const EXTERNAL = [
@@ -8,7 +8,7 @@ const EXTERNAL = [
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const c = await caches.open(VERSION);
-    await c.addAll(CORE);
+    await c.addAll(CORE.map(u => new Request(u, { cache: 'reload' })));
     await Promise.all(EXTERNAL.map(u => fetch(new Request(u, { mode: 'no-cors' })).then(r => c.put(u, r)).catch(() => {})));
     self.skipWaiting();
   })());

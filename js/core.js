@@ -17,7 +17,7 @@ let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.c
 function use(n) { try { return window.claude && window.claude.use ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
 const INCLAUDE = !!window.claude;
 const OFFLINE = !INCLAUDE;
-const APP_VERSION = '2026.12.06.2';
+const APP_VERSION = '2026.12.06.3';
 function modal(title, html) { $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').hidden = false; $('#mClose').focus(); }
 function closeModal() { $('#modal').hidden = true; }
 const busyHTML = t => `<p class="busy">${esc(t)}</p>`;
