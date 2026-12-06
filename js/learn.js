@@ -142,7 +142,7 @@ function renderAtom() {
     ${a.steps.length ? `<h4>Chia nhỏ</h4><ol>${a.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}
     ${a.example ? `<p><span class="ok">Trong sách:</span> “${esc(a.example)}”</p>` : ''}${a.wrong ? `<p><span class="bad">Hay sai:</span> <del class="muted">${esc(a.wrong)}</del></p>` : ''}
     <details ${a.kind === 'grammar' || a.kind === 'structure' ? 'open' : ''}><summary><b>Ứng dụng</b></summary>${a.ielts ? `<p><b>Trong IELTS:</b> ${citeHTML(a.ielts, [])}</p>` : ''}${a.life ? `<p><b>Trong đời sống:</b> ${citeHTML(a.life, [])}</p>` : ''}</details>
-    <div class="row" style="margin-top:10px"><span class="small">Chưa hiểu? Giải thích lại kiểu:</span><button class="ghost" data-re="more">Thêm ví dụ</button><button class="ghost" data-re="viet">So với tiếng Việt</button><button class="ghost" data-re="steps">Chia nhỏ hơn nữa</button></div><div id="hRe"></div>
+    <div class="row" style="margin-top:10px"><span class="small">Chưa hiểu? Giải thích lại kiểu:</span><button class="ghost" data-re="more">Thêm ví dụ</button><button class="ghost" data-re="viet">So với tiếng Việt</button><button class="ghost" data-re="steps">Chia nhỏ hơn nữa</button>${askBtn({ kind: 'atom', id: a.id }, 'Hỏi gia sư AI về hạt này')}</div><div id="hRe"></div>
     <h3>Chọn bậc</h3><div class="row" id="hRungs">${RUNGS.map(r => `<button class="${r.n === HAT.rung ? 'pri' : 'ghost'}" data-rung="${r.n}" title="${esc(r.desc)}">${r.n}. ${esc(r.name)}${r.n === rec && r.n !== HAT.rung ? ' ★' : ''}</button>`).join('')}</div>
     <p class="small">★ là bậc app gợi ý. ${esc(RUNGS[HAT.rung - 1].desc)}.</p>
     <div class="row"><button class="ghost" id="hEasier" ${HAT.rung <= 1 ? 'disabled' : ''}>Dễ hơn</button><button class="ghost" id="hHarder" ${HAT.rung >= 7 ? 'disabled' : ''}>Khó hơn</button><button class="ghost" id="hNew">Bài khác cùng bậc</button></div>
@@ -158,7 +158,7 @@ async function reExplainAtom(a, kind) {
   const how = { more: 'give 4 new, varied example pairs (wrong → right) with a one-line reason each, using the learner\'s interests where natural', viet: 'explain again by contrasting Vietnamese and English step by step, with Vietnamese sentence → English sentence pairs', steps: 'break it down even further into 4-6 numbered micro-steps, each one tiny and checkable' }[kind];
   const g = G(); g.lessonPref[kind] = (g.lessonPref[kind] || 0) + 1; const top = Object.entries(g.lessonPref).sort((x, y) => y[1] - x[1])[0][0];
   P().style = { more: 'many contrasting examples', viet: 'comparison with Vietnamese', steps: 'tiny numbered steps' }[top]; saveP(); saveG();
-  const box = $('#hRe'); box.innerHTML = busyHTML('Claude đang giải thích lại…');
+  const box = $('#hRe'); box.innerHTML = busyHTML(AIN() + ' đang giải thích lại…');
   try { const t = await ai(`${learnerBrief()}\nThe learner did not understand this point from their book: "${a.title}". Current explanation: ${a.explain} Example from the book: ${a.example}\nExplain it again differently: ${how}. Keep it short. Plain text, no markdown headings.`, { json: false }); box.innerHTML = `<div class="list"><li>${citeHTML(t, [])}</li></div>`; }
   catch (e) { box.innerHTML = `<p class="muted">${esc(aiErr(e))}</p>`; }
 }
@@ -166,8 +166,8 @@ async function loadEx(fresh) {
   const a = Units.atom(HAT.atom), r = RUNGS[HAT.rung - 1], key = 'ex:' + a.id + ':' + r.n, box = $('#hEx');
   if (fresh && !SAMPLE) { const c = Store.mem[key] || await kvGet(key); if (c && c.items) { HAT.items = shuffle(c.items); HAT.res = {}; toast('Không có AI: đang dùng lại bài đã soạn sẵn.'); return renderEx(); } }
   if (!fresh) { const c = Store.mem[key] || await kvGet(key); if (c && c.items) { HAT.items = c.items; HAT.res = {}; return renderEx(); } }
-  if (!SAMPLE) { box.innerHTML = OFFLINE ? '<p class="muted">Bậc này chưa được soạn sẵn cho bản offline. Ở bản trong Claude, vào Hồ sơ &amp; sao lưu, bấm "Soạn sẵn bài cho bản offline", rồi gửi file đồng bộ sang đây.</p>' : `<p class="muted">${esc(aiErr({ code: 'no_ai' }))}</p>`; return; }
-  box.innerHTML = busyHTML(`Claude đang soạn bài bậc ${r.n}…`);
+  if (!SAMPLE) { box.innerHTML = `<p class="muted">Bậc này chưa được soạn sẵn. ${esc(aiErr({ code: 'no_ai' }))}</p><p class="small">Mẹo: khi có mạng, vào Hồ sơ &amp; sao lưu bấm "Soạn sẵn bài để học khi mất mạng".</p>`; return; }
+  box.innerHTML = busyHTML(`${AIN()} đang soạn bài bậc ${r.n}…`);
   try {
     const res = await ai(`${learnerBrief()}\nKnowledge point from the learner's own book${a.page ? ' (page ' + a.page + ')' : ''}: "${a.title}".\nExplanation: ${a.explain}\nSteps: ${a.steps.join(' / ')}\nExample from the book: ${a.example}\nTypical mistake: ${a.wrong || 'n/a'}\nMake 3 exercises at level ${r.n} of 7 ("${r.name}"): ${r.spec}\nKeep them strictly about this point. Use contexts from the learner's interests and life when natural. Instructions to the learner in Vietnamese; English sentences in English.\nReply with only JSON: {"items":[{"q":"the task","options":["only for level 1"],"answer":"","explain":"short reason in Vietnamese"}]}`, { cache: false });
     const items = (Array.isArray(res && res.items) ? res.items : []).filter(x => x && x.q && x.answer).slice(0, 4).map(x => ({ q: String(x.q).slice(0, 700), options: Array.isArray(x.options) ? x.options.slice(0, 5).map(String) : [], answer: String(x.answer).slice(0, 700), explain: String(x.explain || '').slice(0, 500) }));
@@ -183,7 +183,7 @@ function renderEx() {
 }
 function itemDone(i, ok, extra) {
   const a = Units.atom(HAT.atom), x = HAT.items[i], li = $(`#hItems li[data-i="${i}"]`); if (!li) return;
-  li.querySelector('.fb').innerHTML = `<p class="${ok ? 'ok' : 'bad'}">${ok ? 'Đúng.' : 'Chưa đúng.'}</p>${extra || ''}<p class="small"><b>Đáp án mẫu:</b> ${esc(x.answer)}${x.explain ? ' · ' + esc(x.explain) : ''}</p>`;
+  li.querySelector('.fb').innerHTML = `<p class="${ok ? 'ok' : 'bad'}">${ok ? 'Đúng.' : 'Chưa đúng.'}</p>${extra || ''}<p class="small"><b>Đáp án mẫu:</b> ${esc(x.answer)}${x.explain ? ' · ' + esc(x.explain) : ''}</p>${ok ? '' : `<div class="row">${askBtn({ kind: 'item', atom: a.id, q: String(x.q || '').slice(0, 400), answer: String(x.answer || '').slice(0, 300), mine: String((li.querySelector('textarea,input[type=text]') || {}).value || (li.querySelector('input:checked') ? x.options[+li.querySelector('input:checked').value] : '') || '').slice(0, 400) }, 'Hỏi gia sư vì sao sai')}</div>`}`;
   if (HAT.res[i] !== undefined) return;
   HAT.res[i] = ok; bumpAtom(a.id, ok, .6 + HAT.rung * .1); drillLog(ok); dayInc('atomN');
   if (!ok && HAT.rung >= 3) { if (addCard({ type: 'fix', front: x.q, back: x.answer + (x.explain ? ' (' + x.explain + ')' : ''), atom: a.id, gp: a.gp, page: a.page })) saveCards(); }
@@ -210,7 +210,7 @@ async function gradeItem(i) {
     fb.innerHTML = `<p class="small"><b>Đáp án mẫu:</b> ${esc(x.answer)}${x.explain ? ' · ' + esc(x.explain) : ''}</p><p class="small">Không có AI để chấm: tự so với đáp án mẫu rồi chọn.</p><div class="row"><button class="pri" data-self="1">Tao làm đúng</button><button data-self="0">Chưa đúng</button></div>`;
     fb.onclick = e => { const b = e.target.closest('[data-self]'); if (b) { fb.onclick = null; itemDone(i, b.dataset.self === '1', ''); } }; return;
   }
-  li.querySelector('.fb').innerHTML = busyHTML('Claude đang chấm…');
+  li.querySelector('.fb').innerHTML = busyHTML(AIN() + ' đang chấm…');
   try {
     const j = r === 2
       ? await ai(`A Vietnamese IELTS learner explained this point in their own words.\nPoint: "${a.title}": ${a.explain}\nTask: ${x.q}\nModel explanation: ${x.answer}\nLearner's explanation: ${v}\nIs the learner's understanding correct? Look for misconceptions. Reply with only JSON: {"ok":true,"why":"one or two sentences in Vietnamese","misconception":"the wrong idea, if any, in Vietnamese, or empty"}`, { tier: 'quick' })
@@ -279,7 +279,7 @@ async function backNext() {
   const V = Store.mem.vi || {}; let vi = s.vi || V[s.en];
   if (!vi) {
     if (!SAMPLE) { $('#bVi').textContent = aiErr({ code: 'no_ai' }); return; }
-    $('#bVi').innerHTML = busyHTML('Claude đang dịch câu sang tiếng Việt…');
+    $('#bVi').innerHTML = busyHTML(AIN() + ' đang dịch câu sang tiếng Việt…');
     try { vi = (await ai('Translate this English sentence into natural Vietnamese. Reply with only the translation.\n\n' + s.en, { json: false, tier: 'quick' })).trim(); V[s.en] = vi.slice(0, 500); const keys = Object.keys(V); if (keys.length > 400) delete V[keys[0]]; put('vi', V, 4000); }
     catch (e) { $('#bVi').textContent = aiErr(e); return; }
   }
@@ -294,7 +294,7 @@ async function backCheck() {
     $('#bRes').onclick = e => { const b = e.target.closest('[data-self]'); if (!b) return; $('#bRes').onclick = null; drillLog(b.dataset.self === '1'); dayInc('dict'); saveG(); drillStat(); checkDictStep(); b.parentElement.innerHTML = '<span class="small">Đã ghi. Bấm Enter hoặc nút Chấm để sang câu tiếp.</span>'; $('#bChk').innerHTML = 'Câu tiếp <kbd>Enter</kbd>'; };
     return;
   }
-  $('#bRes').innerHTML = busyHTML('Claude đang chấm…');
+  $('#bRes').innerHTML = busyHTML(AIN() + ' đang chấm…');
   try {
     const r = await ai(`${learnerBrief()}\nThe learner translated a Vietnamese sentence into English. Judge the learner's sentence on its own merits (grammar, word choice, collocation, punctuation, faithfulness). The original English is one acceptable version, not the only one.\nVietnamese: ${vi}\nOriginal English: ${s.en}\nLearner: ${t}\nReply with only JSON: {"meaning_ok":true,"corrected":"minimal correction of the learner sentence","better":"a natural band 8+ version","errors":[{"code":"ART","quote":"exact wrong words","fix":"correction","why":"short reason"}]}. "code" is one of ${ERRLIST}. Empty array if there are no errors.`, { cache: false });
     const errs = fixErrs(r.errors), ok = !!r.meaning_ok && !errs.length; drillLog(ok); logErrors(errs, 'back'); dayInc('dict');
@@ -320,8 +320,8 @@ View['nhat-ky'] = async function (el) {
     ${a ? `<div class="list" style="margin-top:10px"><li><b>${esc(a.title)}</b><div>${citeHTML(a.explain, [])}</div>${a.life ? `<div class="small" style="margin-top:4px">Đời sống: ${citeHTML(a.life, [])}</div>` : ''}</li></div>` : ''}
     <p style="margin-top:12px">Hôm nay mày làm gì, nghĩ gì, gặp ai? Viết 5 câu${a ? ', ít nhất một câu dùng hạt ở trên' : ''}.</p>
     <textarea class="ruled" id="jText" rows="7" spellcheck="false" aria-label="Nhật ký">${todayEntry ? esc(todayEntry.text) : ''}</textarea>
-    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small" id="jCount"></span><button class="pri" id="jGo">Nhờ Claude sửa</button></div><div id="jRes"></div></section></div>
-  <aside><section class="sheet flat"><h2>Những ngày trước</h2>${G().journal.length ? `<ul class="list">${G().journal.slice().reverse().slice(0, 14).map((j, i) => `<li><div class="row" style="justify-content:space-between"><b>${esc(j.date)}</b><span class="small">${j.pending ? 'chờ chấm' : j.errors + ' lỗi' + (j.used === 'correct' ? ' · dùng đúng hạt' : '')}</span></div><details><summary class="small">Xem</summary>${j.sentences ? journalHTML(j, null, j.used, j.atom ? Units.atom(j.atom) : null) : `<p style="white-space:pre-wrap">${esc(j.text)}</p>`}</details></li>`).join('')}</ul>` : '<p class="empty">Chưa có trang nhật ký nào.</p>'}</section></aside></div>`;
+    <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small" id="jCount"></span><button class="pri" id="jGo">Nhờ ${AIN()} sửa</button></div><div id="jRes"></div></section></div>
+  <aside><section class="sheet flat"><h2>Những ngày trước</h2>${G().journal.length ? `<ul class="list">${G().journal.slice().reverse().slice(0, 14).map((j, i) => `<li><div class="row" style="justify-content:space-between"><b>${esc(j.date)}</b><span class="small">${j.pending ? 'chờ chấm' : j.errors + ' lỗi' + (j.used === 'correct' ? ' · dùng đúng hạt' : '')}</span></div><details><summary class="small">Xem</summary>${j.sentences ? journalHTML(j, null, j.used, j.atom ? Units.atom(j.atom) : null) + `<div class="row">${askBtn({ kind: 'journal', date: j.date })}</div>` : `<p style="white-space:pre-wrap">${esc(j.text)}</p>`}</details></li>`).join('')}</ul>` : '<p class="empty">Chưa có trang nhật ký nào.</p>'}</section></aside></div>`;
   $('#jAtom').onchange = () => { JATOM = $('#jAtom').value || null; View['nhat-ky'](el); };
   const ta = $('#jText'), cnt = () => { const n = (ta.value.match(/[^.!?]+[.!?]+/g) || []).length; $('#jCount').textContent = `${n}/5 câu`; }; ta.oninput = cnt; cnt();
   $('#jGo').onclick = async () => {
@@ -330,10 +330,10 @@ View['nhat-ky'] = async function (el) {
       if (!OFFLINE) { toast(aiErr({ code: 'no_ai' })); return; }
       const g = G(); g.journal = g.journal.filter(j => j.date !== today()); g.journal.push({ date: today(), text: text.slice(0, 1500), natural: '', atom: a ? a.id : '', used: 'no', errors: 0, pending: true, at: Date.now() }); if (g.journal.length > 40) g.journal = g.journal.slice(-40);
       addPending({ id: 'j' + today(), kind: 'journal', date: today() }); markStep('journal');
-      $('#jRes').innerHTML = '<p class="ok">Đã lưu nhật ký hôm nay.</p><p class="small">Bản offline không có AI để sửa. Gửi file đồng bộ sang bản trong Claude, bài sẽ được sửa ở đó và trả về khi mày đồng bộ lại.</p>'; return;
+      $('#jRes').innerHTML = '<p class="ok">Đã lưu nhật ký hôm nay.</p><p class="small">Chưa có AI lúc này (mất mạng hoặc chưa cài key). Có AI là vào Hôm nay bấm "Xử lý ngay" để được sửa.</p>'; return;
     }
-    $('#jGo').disabled = true; $('#jRes').innerHTML = busyHTML('Claude đang sửa…');
-    try { const r = await journalGrade(text, a); const { errs, used } = journalApply(r, text, a, today()); markStep('journal'); $('#jRes').innerHTML = journalHTML(r, errs, used, a); }
+    $('#jGo').disabled = true; $('#jRes').innerHTML = busyHTML(AIN() + ' đang sửa…');
+    try { const r = await journalGrade(text, a); const { errs, used } = journalApply(r, text, a, today()); markStep('journal'); $('#jRes').innerHTML = journalHTML(r, errs, used, a) + `<div class="row" style="margin-top:10px">${askBtn({ kind: 'journal', date: today() }, 'Hỏi gia sư về nhật ký này')}</div>`; }
     catch (e) { $('#jRes').innerHTML = `<p class="muted">${esc(aiErr(e))}</p>`; }
     $('#jGo').disabled = false;
   };

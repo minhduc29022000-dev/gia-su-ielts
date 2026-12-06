@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Gia sư IELTS từ sách</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#1b2c86">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,7 +11,7 @@
 <meta name="apple-mobile-web-app-title" content="Gia sư IELTS">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-
+<title>Gia sư IELTS từ sách</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;700&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -50,7 +49,8 @@ main{padding:28px max(3vw,16px) 64px;max-width:1180px;width:100%}
 h2{font-size:22px;line-height:1.2;margin:0 0 8px}h3{font-size:16.5px;margin:20px 0 8px}h4{margin:14px 0 6px;font-size:15px}
 p{margin:8px 0}.small{font-size:13.5px;color:var(--muted)}.muted{color:var(--muted)}
 label{font-size:13.5px;color:var(--muted);display:grid;gap:4px}
-select,input[type=text],input[type=number],input[type=date],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+[hidden]{display:none!important}
+select,input[type=text],input[type=password],input[type=number],input[type=date],textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
 textarea{resize:vertical}
 input[type=checkbox],input[type=radio]{flex:none;accent-color:var(--blue)}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
@@ -108,6 +108,14 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .empty{color:var(--muted);text-align:center;padding:24px 8px}
 details summary{cursor:pointer;min-height:32px}
 .hl{background:light-dark(#fff3c4,#4a4220);border-radius:3px}
+.tlog{display:grid;gap:12px;margin-top:14px;max-height:62vh;overflow:auto;padding:2px 2px 6px}
+.tmsg{display:flex}.tmsg.me{justify-content:flex-end}
+.tmsg .tb{max-width:min(640px,92%);border-radius:14px;padding:10px 14px;line-height:1.65;overflow-wrap:anywhere}
+.tmsg.me .tb{background:var(--blue);color:var(--onblue)}.tmsg.me .tb .small,.tmsg.me .tb .chip{color:inherit}.tmsg.me .chip{background:#ffffff2a}
+.tmsg.ai .tb{background:var(--chip)}
+.tmsg .tb p{margin:6px 0}.tmsg .tb ul,.tmsg .tb ol{margin:6px 0;padding-left:22px}.tmsg .tb h4{margin:10px 0 4px}
+.tmsg .tb code{font-size:.92em;background:var(--paper);padding:1px 5px;border-radius:5px}
+.tact{margin-top:6px;gap:6px}.tact button{min-height:32px;font-size:13px;padding:0 10px;background:var(--paper);border-color:var(--line)}
 @media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 10px max(10px,env(safe-area-inset-left))}main{padding-bottom:max(64px,env(safe-area-inset-bottom))}.brand{padding:4px 8px;width:100%}.nav{display:flex;overflow-x:auto;gap:4px;width:100%}.nav a{flex:none}.side .foot{display:none}}
 @media(max-width:600px){.sheet{padding:18px 16px 20px 32px}.sheet::before{left:18px}.steps li{grid-template-columns:34px minmax(0,1fr)}.steps li>:last-child{grid-column:2}}
@@ -119,6 +127,7 @@ details summary{cursor:pointer;min-height:32px}
     <div class="brand"><b>Gia sư IELTS</b><span>Học từ sách của mày, nhớ lâu, dùng được</span></div>
     <nav class="nav" id="nav">
       <a href="#hom-nay">Hôm nay <span class="badge" id="bToday"></span></a>
+      <a href="#gia-su">Gia sư AI</a>
       <a href="#sach">Sách của tao</a>
       <a href="#hat">Luyện kiến thức</a>
       <a href="#chep">Chép chính tả</a>
@@ -130,7 +139,7 @@ details summary{cursor:pointer;min-height:32px}
       <a href="#ho-so">Hồ sơ &amp; sao lưu</a>
     </nav>
     <div class="foot">
-      <div><span class="dot" id="dAI"></span><span id="sAI">Claude: đang kết nối…</span></div>
+      <div><span class="dot" id="dAI"></span><span id="sAI">AI: đang kiểm tra…</span></div>
       <div><span class="dot" id="dSync"></span><span id="sSync">Lưu: trên máy này</span></div>
       <div id="sInstall"></div>
     </div>
@@ -140,9 +149,11 @@ details summary{cursor:pointer;min-height:32px}
 <div class="modal" id="modal" hidden><div class="sheet flat" role="dialog" aria-modal="true" aria-labelledby="mTitle"><div class="row" style="justify-content:space-between"><h2 id="mTitle"></h2><button id="mClose" aria-label="Đóng">Đóng</button></div><div id="mBody"></div></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="js/core.js"></script>
+<script src="js/ai.js"></script>
 <script src="js/books.js"></script>
 <script src="js/learn.js"></script>
 <script src="js/write.js"></script>
+<script src="js/tutor.js"></script>
 <script src="js/home.js"></script>
 </body>
 </html>

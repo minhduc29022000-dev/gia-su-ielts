@@ -17,7 +17,7 @@ let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.c
 function use(n) { try { return window.claude && window.claude.use ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
 const INCLAUDE = !!window.claude;
 const OFFLINE = !INCLAUDE;
-const APP_VERSION = '2026.12.04';
+const APP_VERSION = '2026.12.06';
 function modal(title, html) { $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').hidden = false; $('#mClose').focus(); }
 function closeModal() { $('#modal').hidden = true; }
 const busyHTML = t => `<p class="busy">${esc(t)}</p>`;
@@ -177,27 +177,39 @@ function dayInc(key) { const g = G(), d = today(); g.days[d] = g.days[d] || { st
 function drillLog(ok) { const g = G(), d = today(); const x = g.drill[d] || { n: 0, ok: 0 }; x.n++; if (ok) x.ok++; g.drill[d] = x; }
 function drillAcc(days = 14) { let n = 0, ok = 0; const from = Date.now() - days * 864e5; for (const [d, x] of Object.entries(G().drill)) if (Date.parse(d) >= from) { n += x.n; ok += x.ok; } return { n, ok, acc: n ? ok / n : 0 }; }
 
-/* work saved offline that needs AI: done later in the Claude version */
+/* work saved while no AI was reachable: done later, here (when AI is back) or in the Claude copy */
 function addPending(item) { const g = G(); g.pending = (g.pending || []).filter(x => x.id !== item.id); g.pending.push(Object.assign({ at: Date.now() }, item)); saveG(); }
 function pendingCount() { return (G().pending || []).length; }
 
-/* ================= Claude ================= */
+/* ================= AI (Claude inside Claude, the learner's own keys elsewhere: see ai.js) ================= */
 let SAMPLE = null, samplePending = INCLAUDE;
-function aiStatus() { $('#dAI').classList.toggle('on', !!SAMPLE); $('#sAI').textContent = OFFLINE ? 'Bản offline: không dùng AI' : SAMPLE ? 'Claude: sẵn sàng' : samplePending ? 'Claude: đang kết nối…' : 'Claude: chưa bật'; }
+function aiStatus() {
+  const d = $('#dAI'), s = $('#sAI'); if (!d || !s) return;
+  d.classList.toggle('on', !!SAMPLE);
+  if (INCLAUDE) s.textContent = SAMPLE ? 'Claude: sẵn sàng' : samplePending ? 'Claude: đang kết nối…' : 'Claude: chưa bật';
+  else if (navigator.onLine === false) s.textContent = 'AI: mất mạng, đang học offline';
+  else s.textContent = SAMPLE ? 'AI: ' + aiProviderName() + ' sẵn sàng' : 'AI: chưa cài key (miễn phí)';
+}
 function aiErr(e) {
-  const c = e && e.code;
-  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { SAMPLE = null; aiStatus(); return 'Claude chưa được bật cho app này. Mở app trong Claude và cho phép khi được hỏi.'; }
-  if (c === 'rate_limited') return 'Claude đang bận hoặc đã chạm giới hạn dùng. Thử lại sau ít phút.';
-  if (c === 'invalid_json') return 'Claude trả lời sai định dạng. Bấm thử lại.';
+  const c = e && e.code, who = e && e.provider ? AIP[e.provider].name : INCLAUDE ? 'Claude' : 'AI';
+  if (['not_granted', 'sampling_disabled', 'not_declared', 'capability_disabled', 'capability_removed'].includes(c)) { SAMPLE = null; CLAUDE_SAMPLE = null; aiStatus(); return 'Claude chưa được bật cho app này. Mở app trong Claude và cho phép khi được hỏi.'; }
+  if (c === 'rate_limited') return e && e.all ? 'Mọi dịch vụ AI đã cài đều đang hết lượt. Thử lại sau ít phút, hoặc thêm key dự phòng trong Cài đặt AI.' : who + ' đang bận hoặc hết lượt miễn phí. Thử lại sau ít phút' + (INCLAUDE ? '.' : ', hoặc thêm key dự phòng trong Cài đặt AI.');
+  if (c === 'bad_key') return 'Key của ' + who + ' không dùng được. Kiểm tra lại trong Cài đặt AI.';
+  if (c === 'bad_model') return 'Mô hình của ' + who + ' không còn. Xoá ô Mô hình trong Cài đặt AI để dùng mặc định.';
+  if (c === 'net') return 'Không kết nối được ' + who + '. Kiểm tra mạng rồi thử lại.';
+  if (c === 'offline_now') return 'Đang mất mạng: việc này cần AI. Có mạng lại là làm được.';
+  if (c === 'blocked') return who + ' từ chối trả lời nội dung này. Thử diễn đạt khác.';
+  if (c === 'empty' || c === 'bad_request' || c === 'server') return who + ' trả lời lỗi. Thử lại nhé.';
+  if (c === 'invalid_json') return who + ' trả lời sai định dạng. Bấm thử lại.';
   if (c === 'session_expired') return 'Cần đăng nhập lại Claude.';
   if (c === 'prompt_too_large') return 'Phần này quá dài. Đánh dấu phần ngắn hơn rồi thử lại.';
-  if (c === 'images_unavailable' || c === 'image_rejected') return 'Không gửi được ảnh này cho Claude. Thử ảnh khác hoặc dán chữ.';
+  if (c === 'images_unavailable' || c === 'image_rejected') return INCLAUDE ? 'Không gửi được ảnh này cho Claude. Thử ảnh khác hoặc dán chữ.' : 'Đọc ảnh cần Gemini hoặc OpenRouter (Groq không đọc ảnh). Thêm key trong Cài đặt AI, hoặc dán chữ.';
   if (c === 'cancelled') return '';
-  if (c === 'no_ai') return OFFLINE ? 'Bản offline không có AI. Việc này làm ở bản trong Claude, rồi gửi file đồng bộ sang đây.' : 'Phần này cần Claude. Mở app trong Claude (web hoặc app máy tính).';
-  return 'Không gọi được Claude. Thử lại nhé.';
+  if (c === 'no_ai') return INCLAUDE ? 'Phần này cần Claude. Mở app trong Claude (web hoặc app máy tính).' : navigator.onLine === false ? 'Đang mất mạng: việc này cần AI. Có mạng lại là làm được.' : 'Việc này cần AI. Vào Gia sư AI → Cài đặt AI, dán key miễn phí (Gemini, Groq hoặc OpenRouter).';
+  return 'Không gọi được ' + who + '. Thử lại nhé.';
 }
 async function ai(prompt, { json = true, tier = 'default', cache = true, onText, signal, images } = {}) {
-  if (!SAMPLE) throw { code: samplePending ? 'rate_limited' : 'no_ai' };
+  if (!SAMPLE) throw { code: samplePending ? 'rate_limited' : navigator.onLine === false && !INCLAUDE ? 'offline_now' : 'no_ai' };
   const opts = { modelTier: tier }; if (cache === false) opts.cache = false; if (onText) opts.onText = onText; if (signal) opts.signal = signal; if (images) opts.images = images;
   if (json) return SAMPLE.json(prompt, opts);
   return (await SAMPLE(prompt, opts)).text;
@@ -280,8 +292,8 @@ const Backup = {
     for (const p of G().pending || []) if (p.kind === 'essay' && !essays[p.id]) { const x = await essayGet(p.id); if (x) essays[p.id] = x; }
     const lib = {}; for (const k of Lib.partKeys()) lib[k] = Store.mem[k] || await kvGet(k);
     const units = {}; for (const u of Units.idx().units) units[u.id] = Store.mem['unit_' + u.id] || await kvGet('unit_' + u.id);
-    const extra = {}; for (const k of await kvKeys()) if (/^(ex:|pend_)/.test(k)) extra[k] = await kvGet(k);
-    return JSON.stringify({ app: 'gia-su-ielts-sach', v: 2, from: OFFLINE ? 'offline' : 'claude', exported: new Date().toISOString(), core: this.coreData(), libidx: Store.mem.libidx || null, lib, books: Store.mem.books || null, units, essays, extra, vi: Store.mem.vi || null });
+    const extra = {}; for (const k of await kvKeys()) if (/^(ex:|pend_|tut_)/.test(k)) extra[k] = await kvGet(k);
+    return JSON.stringify({ app: 'gia-su-ielts-sach', v: 2, from: OFFLINE ? 'web' : 'claude', exported: new Date().toISOString(), core: this.coreData(), libidx: Store.mem.libidx || null, lib, books: Store.mem.books || null, units, essays, extra, tutidx: Store.mem.tutidx || null, vi: Store.mem.vi || null });
   },
   /** Merge a sync file into what is here: nothing already here is thrown away. */
   async importAll(txt) {
@@ -296,6 +308,8 @@ const Backup = {
     if (d.books) { const B = Units.idx(); for (const m of d.books.units || []) if (!B.units.some(x => x.id === m.id)) B.units.push(m); B.units.sort((x, y) => x.at - y.at); put('books', B); for (const [id, v] of Object.entries(d.units || {})) if (v && /^[a-z0-9]+$/i.test(id) && !(await kvGet('unit_' + id))) put('unit_' + id, v, 3000); }
     for (const [id, v] of Object.entries(d.essays || {})) { if (!v || !/^[a-z0-9]+$/i.test(id)) continue; const cur = await essayGet(id); if (!cur || (v.result && !cur.result) || (v.rewrite && !cur.rewrite)) put('essay_' + id, v, 3000); }
     for (const [k, v] of Object.entries(d.extra || {})) if (v && /^(ex:[\w:-]+|pend_[a-z0-9]+)$/i.test(k) && !(k.startsWith('pend_') && (G().done || []).includes(k.slice(5))) && !(await kvGet(k))) { Store.mem[k] = v; await kvSet(k, v); if (k.startsWith('pend_') && Store.db) cloudWrite(k); }
+    for (const [k, v] of Object.entries(d.extra || {})) if (v && /^tut_[a-z0-9]+$/i.test(k)) { const cur = Store.mem[k] || await kvGet(k); if (!cur || (v._u || 0) > (cur._u || 0)) put(k, v, 3000); }
+    if (d.tutidx) { const T = Store.mem.tutidx || { threads: [] }, m = new Map(T.threads.map(x => [x.id, x])); for (const x of d.tutidx.threads || []) { const y = m.get(x.id); if (!y || (x.at || 0) > (y.at || 0)) m.set(x.id, x); } put('tutidx', { threads: [...m.values()].sort((x, y) => y.at - x.at).slice(0, 60) }); }
     if (d.vi) put('vi', Object.assign({}, d.vi, Store.mem.vi || {}), 4000);
     G().lastImport = Date.now(); saveG();
     Lib.reset(); Units.reset(); await loadCards();

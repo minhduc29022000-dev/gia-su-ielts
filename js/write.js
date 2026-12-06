@@ -65,7 +65,7 @@ function wSetup() {
   box.innerHTML = `<div class="cols"><div><section class="sheet"><h2>${w.diag ? 'Bài chẩn đoán: ' + KIND[w.kind].name : 'Chọn dạng bài'}</h2>
     ${w.diag ? '<p class="small">Viết hết sức như đi thi thật. Kết quả dùng để đặt band ban đầu và chọn lỗi mục tiêu.</p>' : `<div class="row">${Object.entries(KIND).map(([k, v]) => `<button class="${w.kind === k ? 'pri' : 'ghost'}" data-k="${k}">${v.name} · ${v.min} phút</button>`).join('')}</div>`}
     <h3>Đề bài</h3><div class="row" id="wSrc">
-      <button class="ghost" data-src="topic">Theo chủ đề của tao</button><button class="ghost" data-src="atoms">Dùng 3 hạt vừa học</button><button class="ghost" data-src="ai">Claude ra đề mới</button><button class="ghost" data-src="builtin">Đề có sẵn</button><button class="ghost" data-src="own">Tự nhập đề</button></div>
+      <button class="ghost" data-src="topic">Theo chủ đề của tao</button><button class="ghost" data-src="atoms">Dùng 3 hạt vừa học</button><button class="ghost" data-src="ai">${AIN()} ra đề mới</button><button class="ghost" data-src="builtin">Đề có sẵn</button><button class="ghost" data-src="own">Tự nhập đề</button></div>
     <div id="wPrompt" style="margin-top:14px"></div></section></div>
     <aside><section class="sheet flat"><h2>Trước khi viết</h2><ul class="list"><li>Task 2: tối thiểu 250 từ, 40 phút.</li><li>Task 1 Academic: tối thiểu 150 từ, 20 phút; tả xu hướng chính, so sánh, không nêu ý kiến.</li><li>Một đoạn: 120–180 từ, luyện riêng câu chủ đề, lập luận, ví dụ.</li></ul><h3>Lỗi mục tiêu tuần này</h3><div class="row">${targetErrors().map(k => `<span class="chip code">${esc(k)}</span><span class="small">${esc(ERR[k])}</span>`).join('')}</div></section></aside></div>`;
   box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { w.kind = b.dataset.k; w.prompt = null; saveW(); wSetup(); });
@@ -85,7 +85,7 @@ async function getPrompt(src) {
   if (src === 'builtin') { if (t1) { const x = T1[Math.floor(Math.random() * T1.length)]; w.prompt = { q: x.q, chart: x.chart, demo: true }; } else w.prompt = { q: T2[Math.floor(Math.random() * T2.length)] }; saveW(); return showPrompt(); }
   if (!SAMPLE && OFFLINE && src === 'topic') {
     const T = Store.mem.topics || { list: [], details: {} }, qs = Object.entries(T.details || {}).flatMap(([n, d]) => (d.questions || []).map(q => ({ q, n })));
-    if (!qs.length) { box.innerHTML = '<p class="muted">Chưa có đề theo chủ đề trong bản offline. Mở kho ý của các chủ đề ở bản trong Claude rồi đồng bộ sang.</p>'; return; }
+    if (!qs.length) { box.innerHTML = '<p class="muted">Chưa có đề theo chủ đề nào lưu sẵn. Khi có AI, mở kho ý của các chủ đề một lần là có đề dùng lúc mất mạng.</p>'; return; }
     const x = qs[Math.floor(Math.random() * qs.length)]; w.prompt = { q: x.q, topic: x.n }; saveW(); return showPrompt();
   }
   if (!SAMPLE && OFFLINE && src === 'atoms' && !t1) {
@@ -104,7 +104,7 @@ async function getPrompt(src) {
     if (!T.list.length) { box.innerHTML = '<p class="muted">Chưa có bản đồ chủ đề. Vào trang Chủ đề của tao, điền sở thích và tạo bản đồ trước.</p><button class="ghost" data-go="chu-de">Mở Chủ đề của tao</button>'; return; }
     if (typeof arguments[1] !== 'string') { box.innerHTML = `<label>Chọn chủ đề<select id="wTopic">${T.list.map(x => `<option>${esc(x.name)}</option>`).join('')}</select></label><div class="row" style="margin-top:8px"><button class="pri" id="wTopicGo">Ra đề</button></div>`; $('#wTopicGo').onclick = () => getPrompt('topic', $('#wTopic').value); return; }
     const name = arguments[1], x = T.list.find(t => t.name === name) || T.list[0], d = (T.details || {})[x.name];
-    box.innerHTML = busyHTML('Claude đang ra đề theo chủ đề của mày…');
+    box.innerHTML = busyHTML(AIN() + ' đang ra đề theo chủ đề của mày…');
     try {
       const r = await ai(`${learnerBrief()}
 Write one realistic IELTS ${what} on the topic "${x.name}", from an angle where the learner can use their own experience (${x.angles.join('; ')}). ${d ? 'Their idea bank for this topic: ' + d.ideas.map(o => o.point).join('; ') + '.' : ''}${chartRule}
@@ -117,7 +117,7 @@ Reply with only JSON: {"q":"the full question as printed in the exam"${chartShap
     const pool = Units.idx().units.slice(-4).flatMap(m => (Store.mem['unit_' + m.id] || { atoms: [] }).atoms).filter(a => ['grammar', 'structure', 'vocab'].includes(a.kind));
     if (pool.length < 2) { box.innerHTML = '<p class="muted">Cần ít nhất 2 hạt ngữ pháp, cấu trúc hoặc từ vựng từ các phần đã đọc. Đánh dấu thêm phần đã đọc ở trang Sách của tao.</p>'; return; }
     const rank = { learning: 0, known: 1, new: 2, own: 3 }, pick = shuffle(pool).sort((a, b) => rank[atomLevel(a.id)] - rank[atomLevel(b.id)]).slice(0, 3);
-    box.innerHTML = busyHTML('Claude đang ra đề để mày dùng 3 hạt vừa học…');
+    box.innerHTML = busyHTML(AIN() + ' đang ra đề để mày dùng 3 hạt vừa học…');
     try {
       const r = await ai(`${learnerBrief()}
 Write one realistic IELTS ${what} where the learner can naturally use all of these points from their books: ${pick.map(a => '"' + a.title + '" (' + a.explain.slice(0, 160) + ')').join('; ')}.${chartRule}
@@ -125,7 +125,7 @@ Reply with only JSON: {"q":"the full question as printed in the exam"${chartShap
       w.prompt = { q: String(r.q || '').slice(0, 900), chart: t1 ? cleanChart(r.chart) : null, demo: true }; w.required = pick.map(a => a.id); if (!w.prompt.q) throw { code: 'invalid_json' }; saveW(); return showPrompt();
     } catch (e) { box.innerHTML = `<p class="muted">${esc(aiErr(e))}</p>`; return; }
   }
-  box.innerHTML = busyHTML('Claude đang ra đề…');
+  box.innerHTML = busyHTML(AIN() + ' đang ra đề…');
   try {
     {
       const used = G().essays.slice(-8).map(e => e.prompt).join(' | ');
@@ -144,7 +144,7 @@ function wWriting() {
     <div class="row" style="justify-content:space-between;margin-top:8px"><span class="small" id="wWords"></span><button class="ghost" id="wQuit">Huỷ bài này</button></div></section></div>
     <aside><section class="sheet flat"><h2>Tự kiểm trước khi nộp</h2><ul class="list" id="wChecks">${CHECK.map((c, i) => `<li><label style="display:flex;gap:10px;align-items:flex-start;color:var(--ink);font-size:14.5px"><input type="checkbox" data-c="${i}" ${w.checks && w.checks.includes(i) ? 'checked' : ''} style="width:20px;height:20px;margin-top:2px"> ${esc(c)}</label></li>`).join('')}</ul>
     <label style="margin-top:12px">Mày tự chấm band mấy?<select id="wSelf"><option value="">Chọn</option>${BANDS.map(b => `<option ${w.selfBand === b ? 'selected' : ''}>${b}</option>`).join('')}</select></label>
-    <div class="row" style="margin-top:14px"><button class="pri" id="wSubmit">Nộp bài</button></div><p class="small">Claude chấm mất khoảng 30–90 giây.</p>${reqHTML()}</section></aside></div>`;
+    <div class="row" style="margin-top:14px"><button class="pri" id="wSubmit">Nộp bài</button></div><p class="small">${AIN()} chấm mất khoảng 30–90 giây.</p>${reqHTML()}</section></aside></div>`;
   drawCharts(box, w.prompt.chart);
   const ta = $('#wText'), upd = () => { const n = wc(ta.value); $('#wWords').textContent = `${n} từ${n < k.words ? ` · cần ít nhất ${k.words}` : ''}`; };
   ta.oninput = () => { w.text = ta.value; upd(); clearTimeout(WT && WT.save); (WT = WT || {}).save = setTimeout(saveW, 1500); }; upd(); ta.focus();
@@ -164,11 +164,11 @@ async function submitEssay() {
     const id = uid('e'); essayPut({ id, at: Date.now(), kind: w.kind, prompt: w.prompt, text: w.text, mins: w.mins, selfBand: w.selfBand, required: w.required || [], result: null, fixes: {} });
     addPending({ id, kind: 'essay', title: w.prompt.q.slice(0, 80) }); markStep('write');
     Store.mem.wdraft = { phase: 'setup', kind: w.kind }; saveW();
-    $('#wBox').innerHTML = '<section class="sheet"><h2>Đã lưu bài</h2><p>Bản offline không có AI để chấm. Gửi file đồng bộ sang bản trong Claude: bài sẽ được chấm theo 4 tiêu chí ở đó, rồi mày tự sửa và viết lại. Kết quả về lại đây khi mày đồng bộ.</p><a class="btn pri" href="#hom-nay">Về Hôm nay</a></section>';
+    $('#wBox').innerHTML = '<section class="sheet"><h2>Đã lưu bài</h2><p>Chưa có AI lúc này (mất mạng hoặc chưa cài key). Bài được giữ lại: có AI là vào Hôm nay bấm "Xử lý ngay", bài được chấm theo 4 tiêu chí rồi mày tự sửa và viết lại.</p><a class="btn pri" href="#hom-nay">Về Hôm nay</a></section>';
     return;
   }
   $('#wSubmit').disabled = true; saveW();
-  const aside = $('#wSubmit').closest('section'); const st = document.createElement('div'); st.innerHTML = busyHTML('Claude đang chấm theo 4 tiêu chí…'); aside.appendChild(st);
+  const aside = $('#wSubmit').closest('section'); const st = document.createElement('div'); st.innerHTML = busyHTML(AIN() + ' đang chấm theo 4 tiêu chí…'); aside.appendChild(st);
   try { const g = await gradeEssay(w); finishGrading(g.r, g.chunks, g.codes); }
   catch (e) { st.innerHTML = `<p class="bad">${esc(aiErr(e))}</p>`; $('#wSubmit').disabled = false; }
 }
@@ -253,7 +253,7 @@ async function wMarking() {
     ${rest.length ? `<details style="margin-top:12px"><summary class="small">${rest.length} lỗi khác</summary><ul class="list" id="wFix2">${rest.map(card).join('')}</ul></details>` : ''}
     ${(r.used || []).length || (r.missed || []).length ? `<h3>Kiến thức từ sách</h3><ul class="list">${(r.used || []).map(u => { const a = Units.atom(u.id); return a ? `<li><span class="${u.ok ? 'ok' : 'bad'}">${u.ok ? 'Dùng đúng' : 'Dùng chưa đúng'}:</span> ${esc(a.title)}${u.quote ? `<div class="small">“${esc(u.quote)}”</div>` : ''}</li>` : ''; }).join('')}${(r.missed || []).map(id => { const a = Units.atom(id); return a && !(r.used || []).some(u => u.id === id) ? `<li><span class="bad">Chưa dùng:</span> ${esc(a.title)}</li>` : ''; }).join('')}</ul>` : ''}
     <div class="stat" style="margin-top:14px"><div><b>${pct(r.efs)}</b><span>câu không lỗi</span></div><div><b>${r.structures.length}</b><span>kiểu câu phức dùng đúng</span></div></div>
-    <div class="row" style="margin-top:14px"><button class="red" id="wToRe">Viết lại đoạn yếu nhất</button></div></section></aside></div>`;
+    <div class="row" style="margin-top:14px"><button class="red" id="wToRe">Viết lại đoạn yếu nhất</button>${askBtn({ kind: 'essay', id: e.id }, 'Hỏi gia sư về bài này')}</div></section></aside></div>`;
   const onClick = async ev => {
     const fx = ev.target.closest('[data-fx]'), hi = ev.target.closest('[data-hint]'), rv = ev.target.closest('[data-rev]'); if (!fx && !hi && !rv) return;
     const i = +(fx || hi || rv).dataset[fx ? 'fx' : hi ? 'hint' : 'rev'], x = errs[i], li = ev.target.closest('li');
@@ -262,7 +262,7 @@ async function wMarking() {
     if (rv) return done(false);
     const v = li.querySelector('input').value.trim(); if (!v) return;
     if (normS(v) === normS(x.fix)) return done(true);
-    li.querySelector('.hintbox').innerHTML = busyHTML('Claude đang xem…');
+    li.querySelector('.hintbox').innerHTML = busyHTML(AIN() + ' đang xem…');
     try { const j = await ai(`In an IELTS essay the learner wrote "${x.quote}" (error type ${x.code}: ${x.why}). Suggested fix: "${x.fix}". The learner's own fix: "${v}". Context: "${sentenceOf(e.text, x.quote)}". Is the learner's fix correct in context? Reply with only JSON: {"ok":true}`, { tier: 'quick' }); done(!!j.ok); }
     catch (err) { li.querySelector('.hintbox').textContent = aiErr(err); }
   };
@@ -281,7 +281,7 @@ async function wRewrite() {
     <aside><section class="sheet flat"><h2>Đoạn mẫu để tham khảo</h2><p>${citeHTML(e.result.model || 'Không có đoạn mẫu.', chunks)}</p><h3>Việc nên làm tiếp</h3><p>${citeHTML(e.result.next || '', chunks)}</p></section></aside></div>`;
   $('#wSkip').onclick = () => { w.phase = 'done'; saveW(); wDone(); };
   $('#wReGo').onclick = async () => {
-    const v = $('#wRe').value.trim(); if (wc(v) < 20) return; $('#wReRes').innerHTML = busyHTML('Claude đang so hai bản…');
+    const v = $('#wRe').value.trim(); if (wc(v) < 20) return; $('#wReRes').innerHTML = busyHTML(AIN() + ' đang so hai bản…');
     try {
       const r = await ai(`${learnerBrief()}\nThe learner rewrote the weakest paragraph of their IELTS answer after feedback.\nQuestion: ${e.prompt.q}\nOriginal paragraph: """${orig}"""\nRewritten paragraph: """${v}"""\nCompare them. Reply with only JSON: {"improved":true,"comment":"2-3 sentences on what got better and what still holds it back","errors":[{"code":"ART","quote":"exact words","fix":"correction","why":"short reason"}],"band_change":"e.g. GRA 6 to 6.5, or no change"}. "code" is one of ${ERRLIST}.`, { cache: false });
       const errs = fixErrs(r.errors); logErrors(errs, 'rewrite'); e.rewrite = { text: v, at: Date.now(), improved: !!r.improved, comment: String(r.comment || ''), change: String(r.band_change || '') }; essayPut(e); saveG();
