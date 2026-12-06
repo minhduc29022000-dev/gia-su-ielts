@@ -170,7 +170,7 @@ async function aiModels(pid) {
 function aiSettingsHTML() {
   if (INCLAUDE) return `<p>Bản trong Claude dùng <b>Claude</b> của tài khoản mày${CLAUDE_SAMPLE ? ' (đang sẵn sàng)' : ''}.</p><p class="small">Muốn không phụ thuộc vào gói Claude: mở bản web hoặc app đã cài, vào Gia sư AI → Cài đặt AI, dán key miễn phí của Gemini, Groq hoặc OpenRouter. Dữ liệu học chuyển qua lại bằng file đồng bộ trong Hồ sơ &amp; sao lưu.</p>`;
   const c = aiCfg();
-  return `<p class="small">Dán key của một hoặc vài dịch vụ (đều có gói miễn phí). App thử theo thứ tự từ trên xuống: dịch vụ đầu hết lượt hay lỗi thì tự chuyển sang dịch vụ sau. Key chỉ nằm trên máy này, không có trong file đồng bộ, nên mỗi máy (laptop, iPhone) dán một lần.</p>
+  return `<p class="small">Dán key của một hoặc vài dịch vụ (đều có gói miễn phí). Muốn trả lời nhanh nhất thì đưa <b>Groq</b> lên đầu; Gemini viết kỹ hơn nhưng chậm hơn. App thử theo thứ tự từ trên xuống: dịch vụ đầu hết lượt hay lỗi thì tự chuyển sang dịch vụ sau. Key chỉ nằm trên máy này, không có trong file đồng bộ, nên mỗi máy (laptop, iPhone) dán một lần.</p>
   <ol class="list" id="aiList" style="padding:0">${c.order.map((pid, i) => { const p = AIP[pid], cf = c.p[pid]; return `<li data-pid="${pid}">
     <div class="row" style="justify-content:space-between"><label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" data-on ${cf.on ? 'checked' : ''}><b>${i + 1}. ${p.name}</b></label>
     <div class="row" style="gap:6px"><button class="ghost" data-up ${i ? '' : 'disabled'} aria-label="Đưa ${p.name} lên trước">↑</button><button class="ghost" data-down ${i < c.order.length - 1 ? '' : 'disabled'} aria-label="Đưa ${p.name} xuống sau">↓</button></div></div>

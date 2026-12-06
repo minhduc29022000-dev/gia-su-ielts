@@ -1,8 +1,10 @@
 'use strict';
 /* ================= document library ================= */
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
-const PDFJS_WORKER = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
-const MAMMOTH = 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
+/* The web copy ships its own copies of these libraries (no third-party scripts next to the learner's keys); the Claude copy loads them from the CDN. */
+const LIBBASE = typeof OFFLINE !== 'undefined' && OFFLINE ? 'vendor/' : null;
+const PDFJS = LIBBASE ? LIBBASE + 'pdf.min.js' : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
+const PDFJS_WORKER = LIBBASE ? LIBBASE + 'pdf.worker.min.js' : 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+const MAMMOTH = LIBBASE ? LIBBASE + 'mammoth.browser.min.js' : 'https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js';
 const STOP = new Set('the a an of to in and or for on with by is are was were be been it its this that these those as at from which who whom whose what when where why how not no but if than then so such can could may might will would should must do does did has have had their there they them he she his her we our you your i me my also more most very into about over under between'.split(' '));
 const tokenize = s => (String(s).toLowerCase().match(/[a-z][a-z'-]+|\d+/g) || []).filter(w => w.length > 1 && !STOP.has(w));
 function loadScript(src) { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('Không tải được thư viện đọc file')); document.head.appendChild(s); }); }

@@ -66,9 +66,9 @@ function syncHTML() {
   const tools = SAMPLE ? `<label style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:14px;margin-top:6px"><input type="checkbox" id="sAuto" ${P().autoPrep !== false ? 'checked' : ''}> Tự soạn sẵn bài 7 bậc mỗi khi đánh dấu phần mới đọc</label>` : '';
   const btns = `${SAMPLE && ready < tot ? '<button class="ghost" id="sPrep">Soạn sẵn bài để học khi mất mạng</button>' : ''}${SAMPLE && n ? '<button class="red" id="sRun">Xử lý việc đang chờ</button>' : ''}<button class="pri" id="sExp">Gửi file đồng bộ</button><label class="btn ghost" style="position:relative">Nhận file<input type="file" id="sImp" style="position:absolute;inset:0;opacity:0;cursor:pointer"></label>`;
   const intro = OFFLINE
-    ? `Bản này tự làm mọi việc khi có mạng và đã cài AI. Mất mạng thì học bằng bài đã soạn sẵn (${ready}/${tot} hạt); việc cần AI được xếp hàng, có AI là làm.${n ? ` Đang chờ: <b>${n} việc</b>.` : ''} File đồng bộ dùng để sao lưu và chuyển dữ liệu giữa laptop, iPhone và bản trong Claude.`
+    ? `Bản này tự làm mọi việc khi có mạng và đã cài AI. Mất mạng thì học bằng bài đã soạn sẵn (${ready}/${tot} hạt); việc cần AI được xếp hàng, có AI là làm.${n ? ` Đang chờ: <b>${n} việc</b>.` : ''} ${GH.on() ? 'Đang tự đồng bộ qua GitHub; file đồng bộ dùng để sao lưu thêm hoặc chuyển sang bản trong Claude.' : 'Muốn tự đồng bộ giữa các máy, kết nối GitHub ở trên; file đồng bộ dùng để sao lưu và chuyển dữ liệu bằng tay.'}`
     : `Bản web và app cài trên iPhone, laptop tự chạy AI bằng key miễn phí, không cần bản này. File đồng bộ dùng để chuyển dữ liệu qua lại. Đã soạn sẵn: <b>${ready}/${tot}</b> hạt.${n ? ` Việc đang chờ: <b>${n}</b>.` : ''}`;
-  return `<li><b>Đồng bộ giữa các máy</b><div class="small">${intro}</div>${tools}
+  return `<li><b>${OFFLINE ? 'File đồng bộ' : 'Đồng bộ giữa các máy'}</b><div class="small">${intro}</div>${tools}
       <ol class="small" style="margin:8px 0;padding-left:18px"><li>Ở máy này bấm "Gửi file đồng bộ", lưu file vào iCloud Drive, Google Drive hay thư mục Tải về.</li><li>Ở máy kia bấm "Nhận file", chọn file đó. Nhận file chỉ gộp thêm, không xoá gì.</li></ol>
       <div class="row" style="margin-top:8px">${btns}</div>
       <div class="small" style="margin-top:6px">Gửi gần nhất: ${last(g.lastExport)} · nhận gần nhất: ${last(g.lastImport)}</div><div id="sMsg"></div></li>`;
@@ -181,6 +181,7 @@ View['ho-so'] = async function (el) {
     <li><b>1. ${OFFLINE ? 'Lưu trên máy' : 'Đồng bộ liên tục'}</b><div class="small">${OFFLINE ? 'Bản này lưu mọi thứ trong bộ nhớ của trình duyệt trên máy này' + (Store.persisted ? ', đã xin giữ lâu dài.' : '.') + ' Gửi file đồng bộ thường xuyên để có bản sao lưu bên ngoài.' : Store.db ? 'Đang lưu vào tài khoản Claude của mày, mở ở máy nào cũng thấy.' : 'Chưa kết nối tài khoản Claude: dữ liệu đang chỉ lưu trên máy này.'}</div></li>
     <li><b>2. Bản chụp hằng ngày</b><div class="small">Giữ 30 bản gần nhất. Gần nhất: ${g.lastSnap ? esc(g.lastSnap) : 'chưa có'}.</div><details style="margin-top:6px"><summary class="small">Quay lại một ngày trước</summary><div id="hSnaps"></div></details></li>
     <li><b>3. File đồng bộ, cũng là file sao lưu</b><div class="small">Toàn bộ dữ liệu, kể cả sách, các phần đã đọc, bài soạn sẵn và bài viết, trong một file .json. Nhận file luôn gộp thêm, không xoá dữ liệu đang có.</div></li>
+    <li id="ghBox">${ghHTML()}</li>
     ${syncHTML()}
     <li id="hDesk"><b>App trên máy tính</b><div class="small">Đang kiểm tra…</div></li></ul>
     <h3>Xoá dữ liệu học</h3><p class="small">Xoá hồ sơ, tiến độ, thẻ và bài viết. Sách và các phần đã đọc được giữ lại.</p><button id="hReset">Xoá tiến độ</button>
@@ -192,7 +193,7 @@ View['ho-so'] = async function (el) {
   $('#hLang').onchange = e => { p.lang = e.target.value; saveP(); };
   let nt; $('#hNotes').oninput = e => { clearTimeout(nt); nt = setTimeout(() => { p.notes = e.target.value.slice(0, 800); saveP(); }, 800); };
   $('#hTg').onchange = ev => { const v = $$('#hTg input:checked').map(x => x.value); if (v.length > 3) { toast('Tối đa 3 lỗi mục tiêu.'); ev.target.checked = false; return; } p.targetOverride = v; G().targets = null; saveP(); saveG(); };
-  bindSync(() => View['ho-so'](el)); $('#hAI').onclick = () => openAiSettings();
+  bindSync(() => View['ho-so'](el)); ghBind(); $('#hAI').onclick = () => openAiSettings();
   const snaps = g.snaps || []; $('#hSnaps').innerHTML = snaps.length ? `<ul class="list">${snaps.map(d => `<li class="row" style="justify-content:space-between"><span>${esc(d)}</span><button data-snap="${esc(d)}">Quay lại ngày này</button></li>`).join('')}</ul>` : '<p class="small">Chưa có bản chụp.</p>';
   $('#hSnaps').onclick = async e => { const b = e.target.closest('[data-snap]'); if (!b) return; if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = 'Bấm lần nữa: ghi đè tiến độ hiện tại'; return; } await Backup.snapshot(true); if (await Backup.restoreSnap(b.dataset.snap)) { await loadCards(); route(); } };
   let rArm = 0; $('#hReset').onclick = async () => { if (Date.now() - rArm > 4000) { rArm = Date.now(); $('#hReset').textContent = 'Bấm lần nữa để xoá'; return; } await Backup.snapshot(true); const about = P().about; put('profile', Object.assign(DEF.profile(), { about })); put('progress', DEF.progress()); CARDS = []; saveCards(); Store.mem.wdraft = { phase: 'setup', kind: 'task2' }; saveW(); toast('Đã xoá tiến độ. Có bản chụp hôm nay nếu cần quay lại.'); route(); };
@@ -232,6 +233,7 @@ async function init() {
   if (OFFLINE) {
     try { if (navigator.storage && navigator.storage.persist) Store.persisted = await navigator.storage.persist(); } catch (e) { }
     $('#sSync').textContent = 'Lưu: trên máy này';
+    ghStart();
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').then(reg => { reg.addEventListener('updatefound', () => { const nw = reg.installing; if (nw) nw.addEventListener('statechange', () => { if (nw.state === 'installed' && navigator.serviceWorker.controller) toast('Có phiên bản mới. Đóng app và mở lại để dùng.'); }); }); }).catch(() => { });
   }
   if (INCLAUDE) use('sample').then(f => { CLAUDE_SAMPLE = f || null; samplePending = false; aiRefresh(); if (['hom-nay', '', 'gia-su'].includes(location.hash.slice(1))) route(); });

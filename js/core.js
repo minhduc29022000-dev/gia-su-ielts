@@ -17,7 +17,7 @@ let toastT; function toast(t) { const el = $('#toast'); el.textContent = t; el.c
 function use(n) { try { return window.claude && window.claude.use ? Promise.resolve(window.claude.use(n)).catch(() => null) : Promise.resolve(null); } catch (e) { return Promise.resolve(null); } }
 const INCLAUDE = !!window.claude;
 const OFFLINE = !INCLAUDE;
-const APP_VERSION = '2026.12.06';
+const APP_VERSION = '2026.12.06.2';
 function modal(title, html) { $('#mTitle').textContent = title; $('#mBody').innerHTML = html; $('#modal').hidden = false; $('#mClose').focus(); }
 function closeModal() { $('#modal').hidden = true; }
 const busyHTML = t => `<p class="busy">${esc(t)}</p>`;
@@ -243,8 +243,8 @@ function mergeProgress(a, b) {
   const r = Object.assign(DEF.progress(), a), byLater = (x, y, f) => ((x && x[f]) || 0) >= ((y && y[f]) || 0) ? x : y;
   r.atoms = Object.assign({}, a.atoms); for (const [k, v] of Object.entries(b.atoms || {})) r.atoms[k] = r.atoms[k] ? byLater(r.atoms[k], v, 'last') : v;
   r.mastery = Object.assign({}, a.mastery); for (const [k, v] of Object.entries(b.mastery || {})) r.mastery[k] = r.mastery[k] ? byLater(r.mastery[k], v, 'at') : v;
-  const seen = new Set(), errs = []; for (const e of (a.errs || []).concat(b.errs || [])) { const k = e.at + e.code + e.src; if (!seen.has(k)) { seen.add(k); errs.push(e); } } r.errs = errs.sort((x, y) => x.at - y.at).slice(-1500);
-  const ex = new Set(), errEx = []; for (const e of (a.errEx || []).concat(b.errEx || [])) { const k = e.at + e.wrong; if (!ex.has(k)) { ex.add(k); errEx.push(e); } } r.errEx = errEx.sort((x, y) => x.at - y.at).slice(-200);
+  const seen = new Set(), errs = []; for (const e of (a.errs || []).concat(b.errs || [])) { const k = e.at + e.code + e.src; if (!seen.has(k)) { seen.add(k); errs.push(e); } } r.errs = errs.sort((x, y) => x.at - y.at || (x.code + x.src < y.code + y.src ? -1 : x.code + x.src > y.code + y.src ? 1 : 0)).slice(-1500);
+  const ex = new Set(), errEx = []; for (const e of (a.errEx || []).concat(b.errEx || [])) { const k = e.at + e.wrong; if (!ex.has(k)) { ex.add(k); errEx.push(e); } } r.errEx = errEx.sort((x, y) => x.at - y.at || (x.wrong < y.wrong ? -1 : x.wrong > y.wrong ? 1 : 0)).slice(-200);
   const es = new Map(); for (const e of (a.essays || []).concat(b.essays || [])) es.set(e.id, Object.assign({}, es.get(e.id), e)); r.essays = [...es.values()].sort((x, y) => x.at - y.at);
   r.drill = Object.assign({}, a.drill); for (const [d, x] of Object.entries(b.drill || {})) { const y = r.drill[d]; r.drill[d] = y ? { n: Math.max(x.n, y.n), ok: Math.max(x.ok, y.ok) } : x; }
   r.days = JSON.parse(JSON.stringify(a.days || {}));
@@ -253,8 +253,8 @@ function mergeProgress(a, b) {
   const graded = new Set(r.essays.map(e => e.id)), jDone = new Set(r.journal.filter(j => !j.pending).map(j => 'j' + j.date));
   const pm = new Map(); for (const p of (a.pending || []).concat(b.pending || [])) pm.set(p.id, p);
   r.pending = [...pm.values()].filter(p => !(p.kind === 'essay' && graded.has(p.id)) && !(p.kind === 'journal' && jDone.has(p.id)) && !(p.kind === 'unit' && (b.done || []).includes(p.id)));
-  r.done = [...new Set((a.done || []).concat(b.done || []))].slice(-200);
-  r.pending = r.pending.filter(p => !r.done.includes(p.id));
+  r.done = [...new Set((a.done || []).concat(b.done || []))].sort().slice(-200);
+  r.pending = r.pending.filter(p => !r.done.includes(p.id)).sort((x, y) => (x.at || 0) - (y.at || 0) || (x.id < y.id ? -1 : 1));
   if (b.targets && (!a.targets || b.targets.week > a.targets.week)) r.targets = b.targets;
   r.reports = Object.assign({}, b.reports, a.reports);
   r.lessonPref = Object.assign({}, a.lessonPref); for (const [k, v] of Object.entries(b.lessonPref || {})) r.lessonPref[k] = Math.max(r.lessonPref[k] || 0, v);
@@ -302,9 +302,9 @@ const Backup = {
     const c = d.core, newer = (x, y) => ((x && x._u) || 0) > ((y && y._u) || 0);
     if (c.profile && newer(c.profile, P())) put('profile', Object.assign(DEF.profile(), c.profile, { about: Object.assign(DEF.profile().about, c.profile.about || {}) }));
     if (c.progress) put('progress', mergeProgress(G(), Object.assign(DEF.progress(), c.progress)));
-    if (Array.isArray(c.cards)) { const m = new Map(CARDS.map(x => [x.id, x])); for (const x of c.cards) { if (!x || !x.id || !x.front) continue; const y = m.get(x.id); if (!y || (x.last || x.at || 0) > (y.last || y.at || 0)) m.set(x.id, x); } CARDS = [...m.values()]; saveCards(); }
+    if (Array.isArray(c.cards)) { const m = new Map(CARDS.map(x => [x.id, x])); for (const x of c.cards) { if (!x || !x.id || !x.front) continue; const y = m.get(x.id); if (!y || (x.last || x.at || 0) > (y.last || y.at || 0)) m.set(x.id, x); } CARDS = [...m.values()].sort((x, y) => (x.at || 0) - (y.at || 0) || (x.id < y.id ? -1 : 1)); saveCards(); }
     if (c.topics) { const T = Store.mem.topics; if (!T || newer(c.topics, T)) put('topics', Object.assign({}, c.topics, { details: Object.assign({}, T && T.details, c.topics.details) })); else if (T) { T.details = Object.assign({}, c.topics.details, T.details); put('topics', T); } }
-    if (d.libidx) { const L = Lib.index(); for (const doc of d.libidx.docs || []) if (!L.docs.some(x => x.id === doc.id)) L.docs.push(doc); put('libidx', L); for (const [k, v] of Object.entries(d.lib || {})) if (v && /^lib_[\w-]+$/.test(k) && !(await kvGet(k))) put(k, v, 3000); }
+    if (d.libidx) { const L = Lib.index(); for (const doc of d.libidx.docs || []) if (!L.docs.some(x => x.id === doc.id)) L.docs.push(doc); L.docs.sort((x, y) => (x.at || 0) - (y.at || 0) || (x.id < y.id ? -1 : 1)); put('libidx', L); for (const [k, v] of Object.entries(d.lib || {})) if (v && /^lib_[\w-]+$/.test(k) && !(await kvGet(k))) put(k, v, 3000); }
     if (d.books) { const B = Units.idx(); for (const m of d.books.units || []) if (!B.units.some(x => x.id === m.id)) B.units.push(m); B.units.sort((x, y) => x.at - y.at); put('books', B); for (const [id, v] of Object.entries(d.units || {})) if (v && /^[a-z0-9]+$/i.test(id) && !(await kvGet('unit_' + id))) put('unit_' + id, v, 3000); }
     for (const [id, v] of Object.entries(d.essays || {})) { if (!v || !/^[a-z0-9]+$/i.test(id)) continue; const cur = await essayGet(id); if (!cur || (v.result && !cur.result) || (v.rewrite && !cur.rewrite)) put('essay_' + id, v, 3000); }
     for (const [k, v] of Object.entries(d.extra || {})) if (v && /^(ex:[\w:-]+|pend_[a-z0-9]+)$/i.test(k) && !(k.startsWith('pend_') && (G().done || []).includes(k.slice(5))) && !(await kvGet(k))) { Store.mem[k] = v; await kvSet(k, v); if (k.startsWith('pend_') && Store.db) cloudWrite(k); }
